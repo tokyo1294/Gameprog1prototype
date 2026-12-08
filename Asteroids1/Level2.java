@@ -42,5 +42,13 @@ public class Level2 extends World
     {
         Rocket rocket = new Rocket();
         addObject(rocket,108,256);
+        addObject(new Asteroid(), 300, 60);
+        addObject(new Asteroid(), 500, 80);
+        addObject(new Asteroid(), 420, 200);
+        addObject(new Asteroid(), 530, 330);
+        addObject(new Asteroid(), 300, 340);
+        getBackground().setColor(Color.BLACK);
+        getBackground().fill();
+        Explosion.initialiseImages();
     }
 }

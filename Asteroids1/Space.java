@@ -22,7 +22,10 @@ public class Space extends World
         background.fill();
         createStars(300);
         Explosion.initialiseImages();
-        prepare();
+        addObject(new Rocket(), 165, 150);
+        addObject(new Asteroid(), 600, 120);
+        addObject(new Asteroid(), 650, 450);
+        addObject(new Asteroid(), 250, 480);
     }
 
     public void act()
@@ -49,19 +52,4 @@ public class Space extends World
         }
     }
 
-    /**
-     * Prepare the world for the start of the program.
-     * That is: create the initial objects and add them to the world.
-     */
-    private void prepare()
-    {
-        Asteroid asteroid = new Asteroid();
-        addObject(asteroid,492,122);
-        Asteroid asteroid2 = new Asteroid();
-        addObject(asteroid2,566,455);
-        Rocket rocket = new Rocket();
-        addObject(rocket,86,257);
-        removeObject(asteroid2);
-        asteroid.setLocation(612,257);
-    }
 }
