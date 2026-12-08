@@ -30,6 +30,7 @@ public class Space extends World
 
     public void act()
     {
+        Rocket.checkRespawn(this, 165, 150);
         if (!portalSpawned && getObjects(Asteroid.class).isEmpty())
         {
             addObject(new Portal(), getWidth()/2, getHeight()/2);

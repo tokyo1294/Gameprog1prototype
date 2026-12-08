@@ -27,6 +27,7 @@ public class Level2 extends World
 
     public void act()
     {
+        Rocket.checkRespawn(this, 108, 256);
         if(!portalSpawned && getObjects(Asteroid.class).isEmpty()){
             Portal portal = new Portal();
             addObject(portal, getWidth()/2,getHeight()/2);

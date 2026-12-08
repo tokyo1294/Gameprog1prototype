@@ -15,6 +15,7 @@ public class Rocket extends Mover
     private int reloadDelayCount;           // How long ago we fired the gun the last time.
     private Vector acceleration;            // A vector used to accelerate when using booster.
     private int shotsFired;                 // Number of shots fired.
+    private int safeTime = 0;               // Frames of protection left after a respawn.
     public static int spaceshipLevel = 1;
     public static int itemsCollected = 0;          // Items picked up (kept when changing level).
     private static final int ITEMS_FOR_UPGRADE = 5; // Items needed to upgrade the ship to level 2.
@@ -111,10 +112,33 @@ public class Rocket extends Mover
     }
     
     /**
+     * If there is no rocket in the world, let the player press R to respawn at (x, y).
+     */
+    public static void checkRespawn(World world, int x, int y)
+    {
+        if (!world.getObjects(Rocket.class).isEmpty()) {
+            return;
+        }
+        int textX = world.getWidth()/2;
+        int textY = world.getHeight()/2 + 60;
+        world.showText("Press R to respawn", textX, textY);
+        if (Greenfoot.isKeyDown("r")) {
+            world.showText("", textX, textY);
+            Rocket rocket = new Rocket();
+            rocket.safeTime = 100;   // can't be hit right after respawning
+            world.addObject(rocket, x, y);
+        }
+    }
+
+    /**
      * Check whether we are colliding with an asteroid.
      */
     private void checkCollision() 
     {
+        if (safeTime > 0) {
+            safeTime--;
+            return;
+        }
         Asteroid a = (Asteroid) getOneIntersectingObject(Asteroid.class);
         if (a != null) {
             getWorld().addObject(new Explosion(), getX(), getY());
