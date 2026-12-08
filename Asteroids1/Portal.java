@@ -17,7 +17,12 @@ public class Portal extends Actor
 
         Rocket rocket = (Rocket) getOneIntersectingObject(Rocket.class);
         if (rocket != null) {
-            Greenfoot.setWorld(new Level2());
+            if (getWorld() instanceof Level2) {
+                Greenfoot.setWorld(new Level3());   // portal in level 2
+            }
+            else {
+                Greenfoot.setWorld(new Level2());   // portal in the first world
+            }
         }
         // Add your action code here.
     }

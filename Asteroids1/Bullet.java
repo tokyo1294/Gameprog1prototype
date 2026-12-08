@@ -29,6 +29,14 @@ public class Bullet extends Mover
     }
     
     /**
+     * Used by the level 2 ship: this bullet deals twice the damage.
+     */
+    public void doubleDamage()
+    {
+        damage = damage * 2;
+    }
+    
+    /**
      * The bullet will damage asteroids if it hits them.
      */
     public void act()
@@ -38,6 +46,12 @@ public class Bullet extends Mover
         } 
         else {
             move();
+            Enemy enemy = (Enemy) getOneIntersectingObject(Enemy.class);
+            if (enemy != null) {
+                getWorld().removeObject(this);
+                enemy.hit(damage);
+                return;
+            }
             Asteroid asteroid = (Asteroid) getOneIntersectingObject(Asteroid.class);
             if (asteroid != null) {
                 getWorld().removeObject(this);

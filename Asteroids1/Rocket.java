@@ -23,6 +23,15 @@ public class Rocket extends Mover
     private GreenfootImage rocket = new GreenfootImage("rocket.png");
     private GreenfootImage rocketWithThrust = new GreenfootImage("rocketWithThrust.png");
 
+    // Level 2 hitbox: circles {x, y, radius}, measured from the ship centre, ship facing right.
+    private static final int[][] LEVEL2_HITBOX = {
+        {-25,   0, 18}, {  0,   0, 18}, { 25,  0, 10}, { 40, 0, 5},   // body and nose
+        {-22, -27, 10}, {-22,  27, 10},                               // engines
+        {-27, -37,  6}, {-27,  37,  6}                                // wing tips
+    };
+
+    private static final int LEVEL2_RELOAD_TIME = 2;   // level 1 uses 5 (lower = faster)
+
     /**
      * Initialise this rocket.
      */
@@ -43,7 +52,6 @@ public class Rocket extends Mover
     {
         move();
         checkKeys();
-        checkCollision();
         reloadDelayCount++;
         if (spaceshipLevel == 1 )
         {
@@ -59,6 +67,7 @@ public class Rocket extends Mover
             rocketWithThrust = new GreenfootImage("spaceShip2_withTrust.png");
             rocketWithThrust.scale(100,100);
         }
+        checkCollision();   // last, because it can remove the rocket
     }
     
     /**
@@ -78,6 +87,7 @@ public class Rocket extends Mover
         if (spaceshipLevel < 2 && itemsCollected >= ITEMS_FOR_UPGRADE) {
             spaceshipLevel = 2;
             Greenfoot.playSound("hooray.wav");
+            activateShield(3000);   // 3 seconds of protection on upgrade
         }
         updateItemDisplay();
     }
@@ -127,10 +137,83 @@ public class Rocket extends Mover
             world.showText("", textX, textY);
             Rocket rocket = new Rocket();
             world.addObject(rocket, x, y);
-            rocket.shield = new Shield(spaceshipLevel >= 2 ? 130 : 70);
-            rocket.shieldEndTime = System.currentTimeMillis() + 2000;   // 2 seconds
-            world.addObject(rocket.shield, x, y);
+            rocket.activateShield(2000);   // 2 seconds
         }
+    }
+
+    /**
+     * Put a shield around the ship for the given time.
+     */
+    private void activateShield(int milliseconds)
+    {
+        if (shield != null) {
+            getWorld().removeObject(shield);
+        }
+        shield = new Shield(spaceshipLevel >= 2 ? 130 : 70);
+        shieldEndTime = System.currentTimeMillis() + milliseconds;
+        getWorld().addObject(shield, getX(), getY());
+    }
+
+    /**
+     * Is a circle at (px, py) touching the ship's hitbox?
+     */
+    public boolean isTouching(int px, int py, double radius)
+    {
+        if (spaceshipLevel < 2) {
+            return Math.hypot(px - getX(), py - getY()) < radius + 18;
+        }
+        double angle = Math.toRadians(getRotation());
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        for (int[] c : LEVEL2_HITBOX) {
+            double x = getX() + c[0] * cos - c[1] * sin;
+            double y = getY() + c[0] * sin + c[1] * cos;
+            if (Math.hypot(px - x, py - y) < radius + c[2]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The ship was hit: it explodes, unless the shield is still on.
+     */
+    public void takeHit()
+    {
+        if (shield != null && System.currentTimeMillis() < shieldEndTime) {
+            return;
+        }
+        if (shield != null) {
+            getWorld().removeObject(shield);
+        }
+        getWorld().addObject(new Explosion(), getX(), getY());
+        getWorld().removeObject(this);
+    }
+
+    private boolean isRammingEnemy()
+    {
+        for (Enemy e : getWorld().getObjects(Enemy.class)) {
+            if (isTouching(e.getX(), e.getY(), 18)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Return an asteroid that is touching the ship, or null.
+     */
+    private Asteroid findAsteroidHit()
+    {
+        if (spaceshipLevel < 2) {
+            return (Asteroid) getOneIntersectingObject(Asteroid.class);
+        }
+        for (Asteroid a : getWorld().getObjects(Asteroid.class)) {
+            if (isTouching(a.getX(), a.getY(), a.getImage().getWidth() * 0.45)) {
+                return a;
+            }
+        }
+        return null;
     }
 
     /**
@@ -146,10 +229,8 @@ public class Rocket extends Mover
             getWorld().removeObject(shield);
             shield = null;
         }
-        Asteroid a = (Asteroid) getOneIntersectingObject(Asteroid.class);
-        if (a != null) {
-            getWorld().addObject(new Explosion(), getX(), getY());
-            getWorld().removeObject(this);
+        if (findAsteroidHit() != null || isRammingEnemy()) {
+            takeHit();
         }
     }
     
@@ -194,12 +275,25 @@ public class Rocket extends Mover
      */
     private void fire() 
     {
-        if (reloadDelayCount >= gunReloadTime) {
-            Bullet b = new Bullet(getMovement().copy(), getRotation());
-            getWorld().addObject(b, getX(), getY());
-            b.move();
-            shotsFired++;
+        int reloadTime = spaceshipLevel >= 2 ? LEVEL2_RELOAD_TIME : gunReloadTime;
+        if (reloadDelayCount >= reloadTime) {
+            shoot(getRotation());
+            if (spaceshipLevel >= 2) {   // triple shot
+                shoot(getRotation() - 12);
+                shoot(getRotation() + 12);
+            }
             reloadDelayCount = 0;   // time since last shot fired
         }
+    }
+
+    private void shoot(int direction)
+    {
+        Bullet b = new Bullet(getMovement().copy(), direction);
+        if (spaceshipLevel >= 2) {
+            b.doubleDamage();
+        }
+        getWorld().addObject(b, getX(), getY());
+        b.move();
+        shotsFired++;
     }
 }
