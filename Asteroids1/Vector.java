@@ -53,6 +53,16 @@ public class Vector
     }   
     
     /**
+     * Multiply the length of this vector (below 1 makes it shorter).
+     */
+    public void scale(double factor) 
+    {
+        dx *= factor;
+        dy *= factor;
+        length = Math.sqrt(dx*dx+dy*dy);
+    }
+    
+    /**
      * Return the x offset of this vector.
      */
     public double getX() 

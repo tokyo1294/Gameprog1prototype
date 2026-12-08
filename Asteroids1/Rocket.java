@@ -1,7 +1,7 @@
 import greenfoot.*;  // (World, Actor, GreenfootImage, and Greenfoot)
 
 /**
- * A rocket that can be controlled by the arrowkeys: up, left, right.
+ * A rocket that can be controlled by the arrow keys: up, down, left, right.
  * The gun is fired by hitting the 'space' key.
  * 
  * @author Poul Henriksen
@@ -15,7 +15,8 @@ public class Rocket extends Mover
     private int reloadDelayCount;           // How long ago we fired the gun the last time.
     private Vector acceleration;            // A vector used to accelerate when using booster.
     private int shotsFired;                 // Number of shots fired.
-    private int safeTime = 0;               // Frames of protection left after a respawn.
+    private Shield shield;                  // Blue bubble shown after a respawn.
+    private long shieldEndTime;             // When the shield runs out (milliseconds).
     public static int spaceshipLevel = 1;
     public static int itemsCollected = 0;          // Items picked up (kept when changing level).
     private static final int ITEMS_FOR_UPGRADE = 5; // Items needed to upgrade the ship to level 2.
@@ -125,8 +126,10 @@ public class Rocket extends Mover
         if (Greenfoot.isKeyDown("r")) {
             world.showText("", textX, textY);
             Rocket rocket = new Rocket();
-            rocket.safeTime = 100;   // can't be hit right after respawning
             world.addObject(rocket, x, y);
+            rocket.shield = new Shield(spaceshipLevel >= 2 ? 130 : 70);
+            rocket.shieldEndTime = System.currentTimeMillis() + 2000;   // 2 seconds
+            world.addObject(rocket.shield, x, y);
         }
     }
 
@@ -135,9 +138,13 @@ public class Rocket extends Mover
      */
     private void checkCollision() 
     {
-        if (safeTime > 0) {
-            safeTime--;
-            return;
+        if (shield != null) {
+            if (System.currentTimeMillis() < shieldEndTime) {
+                shield.setLocation(getX(), getY());   // keep the shield around the ship
+                return;                               // protected from asteroids
+            }
+            getWorld().removeObject(shield);
+            shield = null;
         }
         Asteroid a = (Asteroid) getOneIntersectingObject(Asteroid.class);
         if (a != null) {
@@ -151,21 +158,19 @@ public class Rocket extends Mover
      */
     private void checkKeys() 
     {
-        ignite(Greenfoot.isKeyDown("w"));
+        ignite(Greenfoot.isKeyDown("up"));
         
-        if(Greenfoot.isKeyDown("a")) {
+        if(Greenfoot.isKeyDown("left")) {
             turn(-5);
         }        
-        if(Greenfoot.isKeyDown("d")) {
+        if(Greenfoot.isKeyDown("right")) {
             turn(5);
         }
         if(Greenfoot.isKeyDown("space")) {
             fire();
         }
-        if(Greenfoot.isKeyDown("s")){
-            
-        
-        
+        if(Greenfoot.isKeyDown("down")) {
+            getMovement().scale(0.95);   // slow down gradually
         }
     }
     
