@@ -57,6 +57,14 @@ public class Enemy extends Mover
     }
 
     /**
+     * How close the rocket must get to this enemy's centre to crash into it.
+     */
+    public int getHitRadius()
+    {
+        return 18;
+    }
+
+    /**
      * Take damage from the rocket's bullets.
      */
     public void hit(int damage)
@@ -65,6 +73,7 @@ public class Enemy extends Mover
         if (health <= 0) {
             Greenfoot.playSound("Explosion.wav");
             getWorld().addObject(new Explosion(), getX(), getY());
+            getWorld().addObject(new RevivePoint(), getX(), getY());   // enemies always drop one
             getWorld().removeObject(this);
         }
     }

@@ -19,6 +19,11 @@ public class Rocket extends Mover
     private long shieldEndTime;             // When the shield runs out (milliseconds).
     public static int spaceshipLevel = 1;
     public static int itemsCollected = 0;          // Items picked up (kept when changing level).
+    public static final int START_LIVES = 3;
+    public static int lives = START_LIVES;          // Lives left (kept when changing level).
+    public static final int REVIVE_COST = 3;        // Revive points needed for one automatic revive.
+    public static int revivePoints = 0;             // Revive points collected (kept when changing level).
+    private static int deathTimer = 0;              // Counts acts after the last life is lost.
     private static final int ITEMS_FOR_UPGRADE = 5; // Items needed to upgrade the ship to level 2.
     private GreenfootImage rocket = new GreenfootImage("rocket.png");
     private GreenfootImage rocketWithThrust = new GreenfootImage("rocketWithThrust.png");
@@ -103,6 +108,19 @@ public class Rocket extends Mover
         else {
             getWorld().showText("Items: " + itemsCollected + " / " + ITEMS_FOR_UPGRADE, 100, 20);
         }
+        getWorld().showText("Lives: " + lives, 700, 20);
+        getWorld().showText("Revive: " + revivePoints + " / " + REVIVE_COST, 700, 45);
+    }
+
+    /**
+     * Collect one revive point. Collecting REVIVE_COST of them saves you
+     * from losing your last life (see takeHit).
+     */
+    public void collectRevivePoint()
+    {
+        revivePoints++;
+        Greenfoot.playSound("hooray.wav");
+        updateItemDisplay();
     }
 
     /**
@@ -130,11 +148,20 @@ public class Rocket extends Mover
         if (!world.getObjects(Rocket.class).isEmpty()) {
             return;
         }
+        if (lives <= 0) {
+            deathTimer++;
+            if (deathTimer > 70) {          // let the explosion play first
+                deathTimer = 0;
+                Greenfoot.setWorld(new DeathScreen());
+            }
+            return;
+        }
         int textX = world.getWidth()/2;
         int textY = world.getHeight()/2 + 60;
         world.showText("Press R to respawn", textX, textY);
         if (Greenfoot.isKeyDown("r")) {
             world.showText("", textX, textY);
+            world.showText("", world.getWidth()/2, world.getHeight()/2 - 40);
             Rocket rocket = new Rocket();
             world.addObject(rocket, x, y);
             rocket.activateShield(2000);   // 2 seconds
@@ -183,17 +210,42 @@ public class Rocket extends Mover
         if (shield != null && System.currentTimeMillis() < shieldEndTime) {
             return;
         }
-        if (shield != null) {
-            getWorld().removeObject(shield);
+        World world = getWorld();
+        if (world == null) {
+            return;     // already destroyed this act
         }
-        getWorld().addObject(new Explosion(), getX(), getY());
-        getWorld().removeObject(this);
+        if (shield != null) {
+            world.removeObject(shield);
+        }
+        world.addObject(new Explosion(), getX(), getY());
+        world.removeObject(this);
+        lives--;
+        deathTimer = 0;
+        if (lives <= 0 && revivePoints >= REVIVE_COST) {
+            revivePoints -= REVIVE_COST;     // spend the points: revived with one life
+            lives = 1;
+            world.showText("REVIVED! Press R to respawn", world.getWidth()/2, world.getHeight()/2 - 40);
+        }
+        world.showText("Lives: " + lives, 700, 20);
+        world.showText("Revive: " + revivePoints + " / " + REVIVE_COST, 700, 45);
+    }
+
+    /**
+     * Start a new game: three lives, level 1 ship, no items.
+     */
+    public static void resetGame()
+    {
+        lives = START_LIVES;
+        revivePoints = 0;
+        deathTimer = 0;
+        spaceshipLevel = 1;
+        itemsCollected = 0;
     }
 
     private boolean isRammingEnemy()
     {
         for (Enemy e : getWorld().getObjects(Enemy.class)) {
-            if (isTouching(e.getX(), e.getY(), 18)) {
+            if (isTouching(e.getX(), e.getY(), e.getHitRadius())) {
                 return true;
             }
         }
@@ -296,4 +348,4 @@ public class Rocket extends Mover
         b.move();
         shotsFired++;
     }
-}
+}

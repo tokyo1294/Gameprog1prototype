@@ -19,6 +19,9 @@ public class Asteroid extends Mover
     /** Chance (in percent) that an item appears when an asteroid is destroyed */
     private static final int ITEM_DROP_CHANCE = 35;
 
+    /** Chance (in percent) that a revive point appears when an asteroid is destroyed */
+    private static final int REVIVE_DROP_CHANCE = 25;
+
     /**
      * Create an asteroid with default size and speed.
      */
@@ -123,6 +126,9 @@ public class Asteroid extends Mover
     {
         if (Greenfoot.getRandomNumber(100) < ITEM_DROP_CHANCE) {
             getWorld().addObject(new Item(), getX(), getY());
+        }
+        if (Greenfoot.getRandomNumber(100) < REVIVE_DROP_CHANCE) {
+            getWorld().addObject(new RevivePoint(), getX() + 20, getY() + 20);
         }
     }
 }
